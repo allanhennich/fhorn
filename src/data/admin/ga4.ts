@@ -6,6 +6,7 @@
  */
 
 import { BetaAnalyticsDataClient } from '@google-analytics/data';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +17,12 @@ function getClient(): BetaAnalyticsDataClient {
     // Try keyFile first (ga-credentials.json in project root)
     const __dirname = path.dirname(fileURLToPath(import.meta.url));
     const keyFile = path.resolve(__dirname, '..', '..', '..', 'ga-credentials.json');
+
+    // Fail fast with a catchable error: otherwise the Google client reads the
+    // missing file in the background and crashes the page (unhandled rejection).
+    if (!fs.existsSync(keyFile)) {
+      throw new Error('ga-credentials.json not found in project root');
+    }
 
     try {
       client = new BetaAnalyticsDataClient({ keyFilename: keyFile });
@@ -42,8 +49,11 @@ export interface GA4Summary {
 
 /** Fetch analytics summary from GA4 Data API. */
 export async function getGA4Summary(): Promise<GA4Summary> {
-  const analyticsClient = getClient();
   const propertyId = getPropertyId();
+  if (!propertyId) {
+    throw new Error('GA_PROPERTY_ID not configured');
+  }
+  const analyticsClient = getClient();
 
   // Views by day (last 30 days)
   const [dailyResponse] = await analyticsClient.runReport({
