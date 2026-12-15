@@ -11,7 +11,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "start": "node app.js",
-    "astro": "astro"
+    "astro": "astro",
+    "migrate": "node migrations/run.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.7",

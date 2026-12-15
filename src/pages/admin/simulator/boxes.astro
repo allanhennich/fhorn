@@ -1,0 +1,65 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listBoxRules } from '../../../data/admin/simulator';
+
+const boxes = await listBoxRules(true);
+const money = (n: number | null) => (n === null ? '—' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+---
+
+<AdminLayout title="Recomendação de boxes">
+  <div class="admin-page-header">
+    <div>
+      <h1>Recomendação de boxes</h1>
+      <p>Medidas, preço e status vêm de <a href="/admin/boxes/">Boxes Site</a>. Aqui você define só as regras usadas pelo simulador.</p>
+    </div>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-table-wrap">
+      <table class="admin-table sim-boxes">
+        <thead>
+          <tr><th>Box</th><th>Preço</th><th>Inventário</th><th>Altura útil (cm)</th><th>Porta: largura (cm)</th><th>Porta: altura (cm)</th><th>Recomendar</th><th>Ações</th></tr>
+        </thead>
+        <tbody>
+          {boxes.map((b) => (
+            <tr data-id={b.id}>
+              <td>
+                <strong>{b.name}</strong>
+                <small class="sim-sub">{b.dimensionLabel}</small>
+                {!b.active && <span class="admin-badge admin-badge-inactive">Inativo no site</span>}
+              </td>
+              <td>{money(b.price)}</td>
+              <td>{b.inventoryTotal ? `${b.inventoryAvailable} de ${b.inventoryTotal} livres` : 'Sem unidades'}</td>
+              <td class="admin-form-group"><input type="text" inputmode="decimal" data-field="usableHeight" value={b.usableHeight ?? ''} placeholder="Automática" aria-label={`Altura útil do ${b.name}`} /></td>
+              <td class="admin-form-group"><input type="text" inputmode="decimal" data-field="doorWidth" value={b.doorWidth ?? ''} placeholder="Não informada" aria-label={`Largura da porta do ${b.name}`} /></td>
+              <td class="admin-form-group"><input type="text" inputmode="decimal" data-field="doorHeight" value={b.doorHeight ?? ''} placeholder="Não informada" aria-label={`Altura da porta do ${b.name}`} /></td>
+              <td><label class="admin-toggle"><input type="checkbox" data-field="recommend" checked={b.recommend} aria-label={`Recomendar ${b.name}`} /></label></td>
+              <td><button type="button" class="admin-btn admin-btn-primary admin-btn-sm" data-save>Salvar</button></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="admin-form-hint">Sem as medidas da porta, o simulador não verifica a passagem dos objetos. Box inativo no site nunca é recomendado. O inventário conta as unidades cuja categoria tem o mesmo nome do box; é só informativo e não aparece no site.</p>
+</AdminLayout>
+
+<script>
+  import { api, num, toast } from '../../../lib/simulator/admin-client';
+
+  document.querySelectorAll<HTMLElement>('tr[data-id]').forEach((row) => {
+    const field = (key: string) => row.querySelector<HTMLInputElement>(`[data-field="${key}"]`)!;
+    const btn = row.querySelector<HTMLButtonElement>('[data-save]')!;
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const ok = await api(`boxes/${row.dataset.id}`, 'PUT', {
+        recommend: field('recommend').checked,
+        usableHeight: num(field('usableHeight')),
+        doorWidth: num(field('doorWidth')),
+        doorHeight: num(field('doorHeight')),
+      });
+      if (ok) toast('Regras do box salvas.');
+      btn.disabled = false;
+    });
+  });
+</script>

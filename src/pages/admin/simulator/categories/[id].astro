@@ -1,0 +1,62 @@
+---
+/** Cadastro (id = "new") e edição de categoria. */
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import VisualField from '../../../../components/admin/simulator/VisualField.astro';
+import { listSimCategories } from '../../../../data/admin/simulator';
+
+const { id } = Astro.params;
+const isNew = id === 'new';
+const category = isNew ? null : (await listSimCategories()).find((c) => c.id === id);
+if (!isNew && !category) return Astro.redirect('/admin/simulator/categories/');
+---
+
+<AdminLayout title={isNew ? 'Nova categoria' : 'Editar categoria'}>
+  <div class="admin-page-header">
+    <div>
+      <h1>{isNew ? 'Nova categoria' : `Editar ${category!.name}`}</h1>
+      <p>{isNew ? 'O identificador único é criado a partir do nome.' : `Identificador único: ${category!.slug}`}</p>
+    </div>
+    <a href="/admin/simulator/categories/" class="admin-btn admin-btn-secondary">Voltar</a>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-body sim-card-body">
+      <form class="admin-form sim-item-form" id="categoryForm" data-id={category?.id ?? ''} novalidate>
+        <div class="admin-form-group">
+          <label for="name">Nome <span class="required">*</span></label>
+          <input type="text" id="name" maxlength="80" required value={category?.name ?? ''} placeholder="Ex: Lavanderia" />
+        </div>
+        <div class="admin-form-group">
+          <label for="description">Descrição (opcional)</label>
+          <textarea id="description" rows="2" maxlength="500" placeholder="Texto curto mostrado abaixo das abas no site">{category?.description ?? ''}</textarea>
+        </div>
+        <VisualField icon={category?.icon ?? ''} imageId={category?.imageId ?? null} />
+        <label class="admin-toggle">
+          <input type="checkbox" id="active" checked={category?.active ?? true} />
+          <span>Ativa no site</span>
+        </label>
+        <div class="admin-form-actions sim-actions">
+          <button type="submit" class="admin-btn admin-btn-primary" id="submitBtn">{isNew ? 'Cadastrar categoria' : 'Salvar alterações'}</button>
+          <a href="/admin/simulator/categories/" class="admin-btn admin-btn-secondary">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { $, api, run, visualField } from '../../../../lib/simulator/admin-client';
+
+  const form = $<HTMLFormElement>('categoryForm');
+  const visual = visualField();
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = form.dataset.id;
+    run($<HTMLButtonElement>('submitBtn'), async () => {
+      const image = await visual();
+      return image && api(id ? `categories/${id}` : 'categories', id ? 'PUT' : 'POST', {
+        name: $('name').value, description: $('description').value, active: $('active').checked, ...image,
+      });
+    }, 'Categoria salva.', '/admin/simulator/categories/');
+  });
+</script>

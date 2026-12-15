@@ -1,0 +1,19 @@
+---
+/** Confirmação de exclusão da Gestão do Simulador (controlada por bindList). */
+---
+
+<div class="admin-modal-overlay" id="simDeleteModal">
+  <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="simDeleteTitle">
+    <div class="admin-modal-header">
+      <h3 id="simDeleteTitle">Confirmar exclusão</h3>
+      <button type="button" class="admin-modal-close" id="simDeleteClose" aria-label="Fechar">×</button>
+    </div>
+    <div class="admin-modal-body">
+      <p>Tem certeza que deseja excluir <strong id="simDeleteName"></strong>? Esta ação não pode ser desfeita. Para apenas tirar do site, use Desativar.</p>
+    </div>
+    <div class="admin-modal-footer">
+      <button type="button" class="admin-btn admin-btn-secondary" id="simDeleteCancel">Cancelar</button>
+      <button type="button" class="admin-btn admin-btn-danger" id="simDeleteConfirm">Excluir</button>
+    </div>
+  </div>
+</div>

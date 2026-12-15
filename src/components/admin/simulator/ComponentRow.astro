@@ -1,0 +1,22 @@
+---
+/** Linha de componente do formulário de item. Sem valor, serve de modelo para novas linhas. */
+import DimsFields from './DimsFields.astro';
+import type { SimComponent } from '../../../lib/simulator/engine';
+
+interface Props { value?: SimComponent }
+const { value } = Astro.props;
+---
+
+<div class="sim-component" data-component>
+  <div class="sim-component-head">
+    <div class="admin-form-group">
+      <label>Componente <input type="text" data-field="name" maxlength="120" value={value?.name ?? ''} placeholder="Ex: Tampo" /></label>
+    </div>
+    <div class="admin-form-group sim-qty">
+      <label>Qtd. <input type="number" data-field="quantity" min="1" max="99" step="1" value={value?.quantity ?? 1} /></label>
+    </div>
+    <label class="admin-toggle"><input type="checkbox" data-field="stackable" checked={value?.stackable ?? false} /><span>Empilhável</span></label>
+    <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm sim-danger" data-remove>Remover</button>
+  </div>
+  <DimsFields value={value} />
+</div>

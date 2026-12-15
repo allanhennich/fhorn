@@ -1,5 +1,6 @@
 ---
 import '../styles/admin.css';
+import { Boxes, Eye, PackageCheck, SlidersHorizontal, Tags } from 'lucide-react';
 
 interface Props {
   title: string;
@@ -14,6 +15,14 @@ function isActive(path: string): boolean {
   if (path === '/admin/') return currentPath === '/admin/' || currentPath === '/admin';
   return currentPath.startsWith(path);
 }
+
+const simulatorNav = [
+  { href: '/admin/simulator/categories/', label: 'Categorias', Icon: Tags },
+  { href: '/admin/simulator/items/', label: 'Itens do simulador', Icon: Boxes },
+  { href: '/admin/simulator/settings/', label: 'Configurações de cálculo', Icon: SlidersHorizontal },
+  { href: '/admin/simulator/boxes/', label: 'Recomendação de boxes', Icon: PackageCheck },
+  { href: '/admin/simulator/preview/', label: 'Visualização do simulador', Icon: Eye },
+];
 
 const initials = user ? user.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() : 'AD';
 ---
@@ -79,6 +88,15 @@ const initials = user ? user.name.split(' ').map((n: string) => n[0]).join('').s
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             Usuários
           </a>
+
+          <!-- Gestão do Simulador -->
+          <div class="admin-nav-group">Gestão do Simulador</div>
+          {simulatorNav.map(({ href, label, Icon }) => (
+            <a href={href} class={`admin-nav-item ${isActive(href) ? 'active' : ''}`}>
+              <Icon size={18} aria-hidden="true" />
+              {label}
+            </a>
+          ))}
 
           <!-- Relatórios -->
           <div class="admin-nav-group">Relatórios</div>

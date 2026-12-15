@@ -1,0 +1,31 @@
+---
+/** Formato, medidas (cm) e volume personalizado de um item ou componente. */
+import type { Dims } from '../../../lib/simulator/engine';
+
+interface Props { value?: Partial<Dims> & { storageVolume?: number | null } }
+const { value = {} } = Astro.props;
+const shape = value.shape ?? 'retangular';
+const fields = [
+  ['width', 'Largura (cm)'], ['diameter', 'Diâmetro (cm)'], ['height', 'Altura (cm)'], ['depth', 'Profundidade (cm)'],
+  ['storageVolume', 'Volume próprio (m³)'],
+] as const;
+---
+
+<div class="sim-dims" data-dims>
+  <div class="admin-form-group">
+    <label>Formato
+      <select data-field="shape">
+        <option value="retangular" selected={shape === 'retangular'}>Retangular</option>
+        <option value="cilindrico" selected={shape === 'cilindrico'}>Cilíndrico</option>
+        <option value="irregular" selected={shape === 'irregular'}>Irregular</option>
+      </select>
+    </label>
+  </div>
+  {fields.map(([key, label]) => (
+    <div class="admin-form-group" data-wrap={key}>
+      <label>{label}
+        <input type="text" inputmode="decimal" data-field={key} value={value[key] ?? ''} />
+      </label>
+    </div>
+  ))}
+</div>

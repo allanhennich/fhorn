@@ -1,0 +1,190 @@
+---
+/** Cadastro (id = "new") e edição de item do simulador. */
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import VisualField from '../../../../components/admin/simulator/VisualField.astro';
+import DimsFields from '../../../../components/admin/simulator/DimsFields.astro';
+import ComponentRow from '../../../../components/admin/simulator/ComponentRow.astro';
+import { listSimCategories, listSimItems } from '../../../../data/admin/simulator';
+
+const id = Astro.params.id!;
+const isNew = id === 'new';
+const categories = await listSimCategories();
+const item = isNew ? undefined : (await listSimItems(id))[0];
+if (!isNew && !item) return Astro.redirect('/admin/simulator/items/');
+const categoryId = item?.categoryId ?? Astro.url.searchParams.get('category') ?? '';
+const backUrl = `/admin/simulator/items/${categoryId ? `?category=${categoryId}` : ''}`;
+---
+
+<AdminLayout title={isNew ? 'Novo item' : 'Editar item'}>
+  <div class="admin-page-header">
+    <div>
+      <h1>{isNew ? 'Novo item' : `Editar ${item!.name}`}</h1>
+      <p>{isNew ? 'Cadastre um objeto que poderá aparecer no simulador do site.' : `Identificador único: ${item!.slug}`}</p>
+    </div>
+    <a href={backUrl} class="admin-btn admin-btn-secondary">Voltar</a>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-body sim-card-body">
+      <form class="admin-form sim-item-form" id="itemForm" data-id={item?.id ?? ''} novalidate>
+        <h3 class="sim-form-title">Identificação</h3>
+        <div class="admin-form-grid">
+          <div class="admin-form-group">
+            <label for="name">Nome <span class="required">*</span></label>
+            <input type="text" id="name" maxlength="120" required value={item?.name ?? ''} placeholder="Ex: Mesa de jantar 6 lugares" />
+          </div>
+          <div class="admin-form-group">
+            <label for="categoryId">Categoria <span class="required">*</span></label>
+            <select id="categoryId" required>
+              <option value="">Selecione</option>
+              {categories.map((c) => <option value={c.id} selected={c.id === categoryId}>{c.name}{c.active ? '' : ' (inativa)'}</option>)}
+            </select>
+          </div>
+        </div>
+        <div class="admin-form-group">
+          <label for="description">Descrição (opcional)</label>
+          <input type="text" id="description" maxlength="500" value={item?.description ?? ''} placeholder="Texto curto mostrado abaixo do nome" />
+        </div>
+        <VisualField icon={item?.icon ?? ''} imageId={item?.imageId ?? null} />
+
+        <h3 class="sim-form-title">Como o item é guardado</h3>
+        <div class="sim-radios" role="radiogroup" aria-label="Como o item é guardado">
+          <label><input type="radio" name="mode" value="whole" checked={!item?.canDisassemble && !item?.separatePieces} /> <span><strong>Inteiro</strong> Não desmonta.</span></label>
+          <label><input type="radio" name="mode" value="disassemble" checked={item?.canDisassemble} /> <span><strong>Desmontável</strong> O visitante escolhe se vai guardar montado ou desmontado. Ex.: cama, mesa.</span></label>
+          <label><input type="radio" name="mode" value="pieces" checked={item?.separatePieces} /> <span><strong>Peças separadas</strong> Sempre formado por peças soltas. Ex.: poltrona com puff, sofá modular.</span></label>
+        </div>
+
+        <div id="mainDims">
+          <h3 class="sim-form-title">Medidas do item montado</h3>
+          <DimsFields value={item} />
+          <p class="admin-form-hint">O volume próprio é opcional e substitui o volume calculado. As medidas continuam valendo para verificar se o objeto cabe no box e passa pela porta.</p>
+        </div>
+
+        <div id="disBlock">
+          <h3 class="sim-form-title">Medidas desmontado</h3>
+          <div class="admin-form-grid-3">
+            <div class="admin-form-group"><label for="disWidth">Largura (cm)</label><input type="text" inputmode="decimal" id="disWidth" value={item?.disassembled?.width ?? ''} /></div>
+            <div class="admin-form-group"><label for="disHeight">Altura (cm)</label><input type="text" inputmode="decimal" id="disHeight" value={item?.disassembled?.height ?? ''} /></div>
+            <div class="admin-form-group"><label for="disDepth">Profundidade (cm)</label><input type="text" inputmode="decimal" id="disDepth" value={item?.disassembled?.depth ?? ''} /></div>
+          </div>
+          <p class="admin-form-hint">Use para o conjunto embalado em um só volume. Se houver componentes abaixo, o cálculo usa os componentes e ignora estas medidas.</p>
+        </div>
+
+        <div id="partsBlock">
+          <h3 class="sim-form-title">Componentes</h3>
+          <div id="components">{item?.components.map((c) => <ComponentRow value={c} />)}</div>
+          <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" id="addComponent">Adicionar componente</button>
+        </div>
+
+        <p class="sim-volume" aria-live="polite">Volume calculado: <strong id="volMain">—</strong><span id="volDisWrap"> · Desmontado: <strong id="volDis">—</strong></span></p>
+
+        <h3 class="sim-form-title">Armazenamento</h3>
+        <div class="sim-toggles">
+          <label class="admin-toggle"><input type="checkbox" id="stackable" checked={item?.stackable} /><span>Pode ser empilhado</span></label>
+          <label class="admin-toggle"><input type="checkbox" id="keepUpright" checked={item?.keepUpright} /><span>Manter em pé (não pode deitar, ex.: geladeira)</span></label>
+        </div>
+        <div class="admin-form-group">
+          <label for="guidance">Orientações de armazenamento</label>
+          <textarea id="guidance" rows="3" maxlength="2000" placeholder="Mostradas ao visitante quando ele seleciona o item">{item?.guidance ?? ''}</textarea>
+        </div>
+        <label class="admin-toggle"><input type="checkbox" id="active" checked={item?.active ?? true} /><span>Ativo no site</span></label>
+
+        <div class="admin-form-actions sim-actions">
+          <button type="submit" class="admin-btn admin-btn-primary" id="submitBtn">{isNew ? 'Cadastrar item' : 'Salvar alterações'}</button>
+          <a href={backUrl} class="admin-btn admin-btn-secondary">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+  <template id="componentTemplate"><ComponentRow /></template>
+</AdminLayout>
+
+<script>
+  import { $, api, num, run, visualField } from '../../../../lib/simulator/admin-client';
+  import { itemVolume, type SimItem } from '../../../../lib/simulator/engine';
+
+  const form = $<HTMLFormElement>('itemForm');
+  const list = $<HTMLDivElement>('components');
+  const visual = visualField();
+  const field = (root: ParentNode, key: string) => root.querySelector<HTMLInputElement>(`[data-field="${key}"]`)!;
+  const mode = () => form.querySelector<HTMLInputElement>('input[name="mode"]:checked')!.value;
+
+  function readDims(root: ParentNode) {
+    return {
+      shape: field(root, 'shape').value,
+      width: num(field(root, 'width')), height: num(field(root, 'height')), depth: num(field(root, 'depth')),
+      diameter: num(field(root, 'diameter')), storageVolume: num(field(root, 'storageVolume')),
+    };
+  }
+
+  function readForm() {
+    const m = mode();
+    const dis = { width: num($<HTMLInputElement>('disWidth')), height: num($<HTMLInputElement>('disHeight')), depth: num($<HTMLInputElement>('disDepth')) };
+    return {
+      name: $('name').value,
+      categoryId: $('categoryId').value,
+      description: $('description').value,
+      guidance: $('guidance').value,
+      ...readDims($('mainDims')),
+      canDisassemble: m === 'disassemble',
+      separatePieces: m === 'pieces',
+      disassembled: Object.values(dis).some((v) => v !== null) ? dis : null,
+      components: m === 'whole' ? [] : [...list.querySelectorAll('[data-component]')].map((row) => ({
+        name: field(row, 'name').value,
+        quantity: Number(field(row, 'quantity').value),
+        stackable: field(row, 'stackable').checked,
+        ...readDims(row),
+      })),
+      stackable: $('stackable').checked,
+      keepUpright: $('keepUpright').checked,
+      active: $('active').checked,
+    };
+  }
+
+  function refresh() {
+    const m = mode();
+    $('mainDims').hidden = m === 'pieces';
+    $('disBlock').hidden = m !== 'disassemble';
+    $('partsBlock').hidden = m === 'whole';
+    $('volDisWrap').hidden = m !== 'disassemble';
+    form.querySelectorAll<HTMLElement>('[data-dims]').forEach((d) => {
+      const cyl = field(d, 'shape').value === 'cilindrico';
+      const hide = (key: string, hidden: boolean) => { d.querySelector<HTMLElement>(`[data-wrap="${key}"]`)!.hidden = hidden; };
+      hide('width', cyl);
+      hide('depth', cyl);
+      hide('diameter', !cyl);
+    });
+
+    const item = readForm() as unknown as SimItem;
+    const show = (id: string, dis: boolean) => {
+      const v = itemVolume(item, dis);
+      $(id).textContent = v > 0 ? `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} m³` : '—';
+    };
+    show('volMain', false);
+    show('volDis', true);
+  }
+
+  $('addComponent').addEventListener('click', () => {
+    list.append($<HTMLTemplateElement>('componentTemplate').content.cloneNode(true));
+    refresh();
+    field(list.lastElementChild!, 'name').focus();
+  });
+  list.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest('[data-remove]');
+    if (!btn) return;
+    btn.closest('[data-component]')!.remove();
+    refresh();
+  });
+  form.addEventListener('input', refresh);
+  refresh();
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = form.dataset.id;
+    const data = readForm();
+    run($<HTMLButtonElement>('submitBtn'), async () => {
+      const image = await visual();
+      return image && api(id ? `items/${id}` : 'items', id ? 'PUT' : 'POST', { ...data, ...image });
+    }, 'Item salvo.', `/admin/simulator/items/?category=${data.categoryId}`);
+  });
+</script>

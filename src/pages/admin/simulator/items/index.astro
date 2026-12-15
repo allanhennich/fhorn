@@ -1,0 +1,118 @@
+---
+import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import SimDeleteModal from '../../../../components/admin/simulator/SimDeleteModal.astro';
+import { listSimCategories, listSimItems, mediaUrl, type AdminItem } from '../../../../data/admin/simulator';
+import { itemVolume } from '../../../../lib/simulator/engine';
+import { SimVisual } from '../../../../lib/simulator/icons';
+
+const params = Astro.url.searchParams;
+const q = (params.get('q') ?? '').trim();
+const category = params.get('category') ?? '';
+const status = params.get('status') ?? '';
+const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+const [categories, all] = await Promise.all([listSimCategories(), listSimItems()]);
+const items = all.filter((i) =>
+  (!q || normalize(i.name).includes(normalize(q)))
+  && (!category || i.categoryId === category)
+  && (!status || i.active === (status === 'active')));
+const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+// A reordenação precisa da categoria inteira na tela.
+const canMove = !q && !status;
+const newUrl = `/admin/simulator/items/new/${category ? `?category=${category}` : ''}`;
+
+const cm = (n: number | null) => (n === null ? '' : n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }));
+const volume = (i: AdminItem, dis = false) =>
+  `${itemVolume({ ...i, image: null }, dis).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} m³`;
+const measures = (i: AdminItem) => {
+  if (i.separatePieces) return `${i.components.length} componente(s)`;
+  if (i.shape === 'cilindrico') return `Ø ${cm(i.diameter)} × ${cm(i.height)} cm`;
+  return i.width === null ? 'Só volume' : `${cm(i.width)} × ${cm(i.height)} × ${cm(i.depth)} cm`;
+};
+---
+
+<AdminLayout title="Itens do simulador">
+  <div class="admin-page-header">
+    <div>
+      <h1>Itens do simulador</h1>
+      <p>{all.filter((i) => i.active).length} ativos de {all.length} cadastrados. As alterações aparecem no site ao abrir ou recarregar o simulador.</p>
+    </div>
+    <a href={newUrl} class="admin-btn admin-btn-primary"><Plus size={16} /> Novo item</a>
+  </div>
+
+  <form class="sim-filters admin-form-group" id="filters" method="get">
+    <input type="text" name="q" value={q} placeholder="Pesquisar pelo nome" aria-label="Pesquisar pelo nome" />
+    <select name="category" aria-label="Categoria">
+      <option value="">Todas as categorias</option>
+      {categories.map((c) => <option value={c.id} selected={c.id === category}>{c.name}</option>)}
+    </select>
+    <select name="status" aria-label="Status">
+      <option value="">Todos os status</option>
+      <option value="active" selected={status === 'active'}>Ativos</option>
+      <option value="inactive" selected={status === 'inactive'}>Inativos</option>
+    </select>
+    <button type="submit" class="admin-btn admin-btn-secondary">Filtrar</button>
+    {(q || category || status) && <a href="/admin/simulator/items/" class="admin-btn admin-btn-ghost">Limpar</a>}
+  </form>
+
+  <div class="admin-card">
+    {items.length === 0 ? (
+      <div class="admin-empty">
+        <p>{all.length ? 'Nenhum item encontrado com esses filtros.' : 'Nenhum item cadastrado ainda.'}</p>
+        <a href={newUrl} class="admin-btn admin-btn-primary">Cadastrar item</a>
+      </div>
+    ) : (
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Ordem</th><th>Item</th><th>Categoria</th><th>Medidas (L × A × P)</th><th>Volume</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody>
+            {items.map((i, n) => (
+              <tr data-id={i.id} data-name={i.name} data-group={i.categoryId}>
+                <td>
+                  <div class="sim-move">
+                    <button type="button" class="btn-move" data-dir="-1" disabled={!canMove || items[n - 1]?.categoryId !== i.categoryId} aria-label={`Mover ${i.name} para cima`}><ArrowUp size={16} /></button>
+                    <button type="button" class="btn-move" data-dir="1" disabled={!canMove || items[n + 1]?.categoryId !== i.categoryId} aria-label={`Mover ${i.name} para baixo`}><ArrowDown size={16} /></button>
+                  </div>
+                </td>
+                <td>
+                  <div class="sim-name">
+                    <span class="sim-thumb"><SimVisual icon={i.icon} image={mediaUrl(i.imageId)} size={20} /></span>
+                    <div>
+                      <strong>{i.name}</strong>
+                      <small>{[i.canDisassemble && 'desmontável', i.separatePieces && 'peças separadas', i.stackable && 'empilhável', i.keepUpright && 'manter em pé'].filter(Boolean).join(' · ')}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>{categoryName.get(i.categoryId)}</td>
+                <td>{measures(i)}</td>
+                <td class="sim-volume-cell">
+                  {volume(i)}
+                  {i.canDisassemble && <small class="sim-sub">desmontado: {volume(i, true)}</small>}
+                </td>
+                <td><span class={`admin-badge ${i.active ? 'admin-badge-active' : 'admin-badge-inactive'}`}>{i.active ? 'Ativo' : 'Inativo'}</span></td>
+                <td>
+                  <div class="admin-table-actions">
+                    <a href={`/admin/simulator/items/${i.id}/`} class="admin-btn admin-btn-secondary admin-btn-sm">Editar</a>
+                    <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm btn-duplicate">Duplicar</button>
+                    <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm btn-toggle" data-active={String(i.active)}>{i.active ? 'Desativar' : 'Ativar'}</button>
+                    <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm btn-delete sim-danger">Excluir</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+  {!canMove && <p class="admin-form-hint">Para reordenar, limpe a pesquisa e o filtro de status.</p>}
+  <SimDeleteModal />
+</AdminLayout>
+
+<script>
+  import { $, bindList } from '../../../../lib/simulator/admin-client';
+  bindList('items', (row) => ({ categoryId: row.dataset.group }));
+  const filters = $<HTMLFormElement>('filters');
+  filters.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => filters.submit()));
+</script>

@@ -1,0 +1,70 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Visualização do simulador">
+  <div class="admin-page-header">
+    <div>
+      <h1>Visualização do simulador</h1>
+      <p>É o simulador real do site. Selecione objetos para ver, abaixo, por que cada box foi aceito ou recusado.</p>
+    </div>
+    <div class="sim-devices" role="group" aria-label="Largura da tela">
+      <button type="button" class="admin-btn admin-btn-primary admin-btn-sm" data-width="100%">Computador</button>
+      <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" data-width="768px">Tablet</button>
+      <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" data-width="390px">Celular</button>
+    </div>
+  </div>
+
+  <div class="admin-card sim-preview">
+    <iframe id="simFrame" title="Simulador do site"></iframe>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-header"><h2>Diagnóstico da recomendação</h2><span id="diagSummary"></span></div>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Box</th><th>Volume útil</th><th>Piso necessário / livre</th><th>Porta</th><th>Resultado</th></tr></thead>
+        <tbody id="diagRows"><tr><td colspan="5">Aguardando a seleção de objetos.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { $ } from '../../../lib/simulator/admin-client';
+  import type { Evaluation, FailReason } from '../../../lib/simulator/engine';
+
+  const frame = $<HTMLIFrameElement>('simFrame');
+  const devices = document.querySelectorAll<HTMLButtonElement>('[data-width]');
+  devices.forEach((btn) => btn.addEventListener('click', () => {
+    frame.style.width = btn.dataset.width!;
+    devices.forEach((b) => {
+      b.classList.toggle('admin-btn-primary', b === btn);
+      b.classList.toggle('admin-btn-secondary', b !== btn);
+    });
+  }));
+
+  const n = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const labels: Record<FailReason, string> = {
+    dimensao: 'Não cabe pelas medidas', porta: 'Não passa pela porta', volume: 'Volume insuficiente', piso: 'Piso insuficiente',
+  };
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== frame.contentWindow || e.data?.type !== 'fhorn-simulator') return;
+    const r: Evaluation = e.data.result;
+    $('diagSummary').textContent = `Objetos: ${n(r.volume)} m³ · Com margem: ${n(r.requiredVolume)} m³`;
+    $('diagRows').replaceChildren(...r.boxes.map((b) => {
+      const tr = document.createElement('tr');
+      const status = r.volume === 0 ? '—'
+        : b.box.id === r.recommended?.id ? 'Recomendado'
+        : b.box.id === r.larger?.id ? 'Alternativa maior'
+        : b.ok ? 'Compatível'
+        : b.reasons.map((x) => labels[x.code] + (x.pieces.length ? `: ${x.pieces.join(', ')}` : '')).join('; ');
+      const cells = [b.box.name, `${n(b.capacity)} m³`, `${n(b.floorNeeded)} / ${n(b.floorAvailable)} m²`, b.doorChecked ? 'Verificada' : 'Não informada', status];
+      tr.append(...cells.map((t) => Object.assign(document.createElement('td'), { textContent: t })));
+      return tr;
+    }));
+  });
+  // Só carrega depois do listener, para não perder a primeira mensagem.
+  frame.src = '/simulador-de-espaco/';
+</script>

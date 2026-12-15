@@ -1,0 +1,67 @@
+---
+import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import SimDeleteModal from '../../../../components/admin/simulator/SimDeleteModal.astro';
+import { listSimCategories, mediaUrl } from '../../../../data/admin/simulator';
+import { SimVisual } from '../../../../lib/simulator/icons';
+
+const categories = await listSimCategories();
+---
+
+<AdminLayout title="Categorias do simulador">
+  <div class="admin-page-header">
+    <div>
+      <h1>Categorias do simulador</h1>
+      <p>A ordem desta lista é a ordem das abas no site. Categorias sem itens ativos não aparecem para o visitante.</p>
+    </div>
+    <a href="/admin/simulator/categories/new/" class="admin-btn admin-btn-primary"><Plus size={16} /> Nova categoria</a>
+  </div>
+
+  <div class="admin-card">
+    {categories.length === 0 ? (
+      <div class="admin-empty">
+        <p>Nenhuma categoria cadastrada ainda.</p>
+        <a href="/admin/simulator/categories/new/" class="admin-btn admin-btn-primary">Criar primeira categoria</a>
+      </div>
+    ) : (
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Ordem</th><th>Categoria</th><th>Itens</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody>
+            {categories.map((c, i) => (
+              <tr data-id={c.id} data-name={c.name} data-group="categories">
+                <td>
+                  <div class="sim-move">
+                    <button type="button" class="btn-move" data-dir="-1" disabled={i === 0} aria-label={`Mover ${c.name} para cima`}><ArrowUp size={16} /></button>
+                    <button type="button" class="btn-move" data-dir="1" disabled={i === categories.length - 1} aria-label={`Mover ${c.name} para baixo`}><ArrowDown size={16} /></button>
+                  </div>
+                </td>
+                <td>
+                  <div class="sim-name">
+                    <span class="sim-thumb"><SimVisual icon={c.icon} image={mediaUrl(c.imageId)} size={20} /></span>
+                    <div><strong>{c.name}</strong><small>{c.slug}</small></div>
+                  </div>
+                </td>
+                <td><a href={`/admin/simulator/items/?category=${c.id}`}>{c.itemCount}</a></td>
+                <td><span class={`admin-badge ${c.active ? 'admin-badge-active' : 'admin-badge-inactive'}`}>{c.active ? 'Ativa' : 'Inativa'}</span></td>
+                <td>
+                  <div class="admin-table-actions">
+                    <a href={`/admin/simulator/categories/${c.id}/`} class="admin-btn admin-btn-secondary admin-btn-sm">Editar</a>
+                    <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm btn-toggle" data-active={String(c.active)}>{c.active ? 'Desativar' : 'Ativar'}</button>
+                    <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm btn-delete sim-danger">Excluir</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+  <SimDeleteModal />
+</AdminLayout>
+
+<script>
+  import { bindList } from '../../../../lib/simulator/admin-client';
+  bindList('categories');
+</script>

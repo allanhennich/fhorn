@@ -1,0 +1,30 @@
+---
+/** Ícone ou imagem de uma categoria ou item (lido por visualField). */
+import { ICONS } from '../../../lib/simulator/icons';
+import { mediaUrl } from '../../../data/admin/simulator';
+
+interface Props { icon: string; imageId: string | null }
+const { icon, imageId } = Astro.props;
+const image = mediaUrl(imageId);
+---
+
+<div id="visualField" data-image-id={imageId ?? ''}>
+  <fieldset class="sim-icons">
+    <legend>Ícone</legend>
+    {Object.entries(ICONS).map(([key, { label, Icon }]) => (
+      <label title={label}>
+        <input type="radio" name="icon" value={key} checked={icon === key} aria-label={label} />
+        <span><Icon size={20} aria-hidden="true" /></span>
+      </label>
+    ))}
+  </fieldset>
+  <div class="admin-form-group">
+    <label for="imageFile">Imagem (opcional, substitui o ícone)</label>
+    <div class="sim-image-row">
+      <img id="imagePreview" src={image ?? undefined} alt="Imagem atual" hidden={!image} />
+      <input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" />
+      <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" id="imageRemove" hidden={!image}>Remover imagem</button>
+    </div>
+    <p class="admin-form-hint">PNG, JPG ou WebP, até 2 MB. De preferência quadrada.</p>
+  </div>
+</div>

@@ -1,0 +1,69 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getSimSettings } from '../../../data/admin/simulator';
+import { DEFAULT_SETTINGS, type SimSettings } from '../../../lib/simulator/engine';
+
+const settings = await getSimSettings();
+const fields: { key: keyof SimSettings; label: string; hint: string }[] = [
+  { key: 'marginPct', label: 'Margem de segurança (%)', hint: 'Somada ao volume dos objetos, para cobrir vãos e embalagens.' },
+  { key: 'circulationPct', label: 'Espaço de circulação (%)', hint: 'Parte do piso do box que fica livre para acesso.' },
+  { key: 'utilizationPct', label: 'Aproveitamento interno (%)', hint: 'Quanto do volume útil do box pode ser realmente ocupado.' },
+  { key: 'topClearanceCm', label: 'Folga até o teto (cm)', hint: 'Descontada da altura do box quando a altura útil não é informada em Recomendação de boxes.' },
+  { key: 'fitToleranceCm', label: 'Folga de encaixe (cm)', hint: 'Sobra mínima entre o objeto e as paredes do box.' },
+  { key: 'maxLayers', label: 'Camadas de empilhamento', hint: 'Máximo de objetos empilháveis, um sobre o outro.' },
+];
+---
+
+<AdminLayout title="Configurações de cálculo">
+  <div class="admin-page-header">
+    <div>
+      <h1>Configurações de cálculo</h1>
+      <p>Valem para todas as simulações do site, assim que forem salvas.</p>
+    </div>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-body sim-card-body">
+      <form class="admin-form" id="settingsForm" novalidate>
+        <div class="admin-form-grid">
+          {fields.map((f) => (
+            <div class="admin-form-group">
+              <label for={f.key}>{f.label}</label>
+              <input type="text" inputmode="decimal" id={f.key} data-setting value={settings[f.key]} />
+              <p class="admin-form-hint">{f.hint} Padrão: {DEFAULT_SETTINGS[f.key]}.</p>
+            </div>
+          ))}
+        </div>
+        <div class="admin-form-actions sim-actions">
+          <button type="submit" class="admin-btn admin-btn-primary" id="submitBtn">Salvar configurações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="admin-card sim-rules">
+    <div class="admin-card-header"><h2>Como o box é escolhido</h2></div>
+    <div class="admin-card-body sim-card-body">
+      <ol>
+        <li>O volume de cada objeto é multiplicado pela quantidade. Item desmontado ou em peças usa só os componentes, sem contar o móvel inteiro de novo.</li>
+        <li>A margem de segurança é somada e o total é comparado com o volume útil do box: piso sem a circulação × altura útil × aproveitamento.</li>
+        <li>Cada objeto precisa caber nas medidas do box, podendo ser girado ou deitado, salvo os marcados como “manter em pé”.</li>
+        <li>Quando a porta está cadastrada, cada objeto também precisa passar por ela.</li>
+        <li>A soma das bases precisa caber no piso livre. Só os empilháveis dividem o mesmo espaço em camadas.</li>
+        <li>O menor box que atende a tudo é o recomendado. O próximo maior compatível vira a alternativa.</li>
+      </ol>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { $, api, num, run } from '../../../lib/simulator/admin-client';
+
+  $<HTMLFormElement>('settingsForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('[data-setting]')];
+    run($<HTMLButtonElement>('submitBtn'),
+      () => api('settings', 'PUT', Object.fromEntries(inputs.map((i) => [i.id, num(i)]))),
+      'Configurações salvas.');
+  });
+</script>

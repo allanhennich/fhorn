@@ -36,7 +36,9 @@ public/
 ## Key Files
 - `src/config/site.ts` — All site-wide configuration (contact, address, SEO defaults)
 - `src/data/storageUnits.ts` — Storage box definitions with TypeScript types
-- `src/data/calculatorItems.ts` — Calculator object definitions and volumes
+- `src/lib/simulator/engine.ts` — Simulator calculation engine (shared by site and admin)
+- `src/data/admin/simulator.ts` — Simulator catalog CRUD (`sim_*` tables, managed at `/admin/simulator/`)
+- `migrations/` — Versioned SQL; apply with `npm run migrate`
 - `src/data/navigation.ts` — All navigation structures
 - `src/styles/global.css` — Design tokens and base styles
 
