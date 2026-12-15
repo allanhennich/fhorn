@@ -925,6 +925,7 @@
 .admin-form-group input[type="password"],
 .admin-form-group input[type="number"],
 .admin-form-group input[type="url"],
+.admin-form-group input[type="tel"],
 .admin-form-group select,
 .admin-form-group textarea {
   display: block;

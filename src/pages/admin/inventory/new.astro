@@ -1,0 +1,25 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import InventoryUnitForm from "../../../components/admin/InventoryUnitForm.astro";
+import { FLOORS, listCategories } from "../../../data/admin/inventory";
+
+const floorParam = Astro.url.searchParams.get("floor") || "";
+const defaultFloor = FLOORS.some((f) => f.value === floorParam) ? floorParam : "";
+const categories = await listCategories();
+const backUrl = defaultFloor ? `/admin/inventory/?floor=${defaultFloor}` : "/admin/inventory/";
+---
+
+<AdminLayout title="Novo Box no Inventário">
+  <div class="admin-page-header">
+    <div>
+      <h1>Novo box</h1>
+      <p>Cadastre uma nova unidade no inventário.</p>
+    </div>
+    <a href={backUrl} class="admin-btn admin-btn-secondary">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      Voltar
+    </a>
+  </div>
+
+  <InventoryUnitForm categories={categories} defaultFloor={defaultFloor} />
+</AdminLayout>

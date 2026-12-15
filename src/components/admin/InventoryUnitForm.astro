@@ -1,0 +1,253 @@
+---
+/**
+ * Formulário de box do inventário (cadastro e edição).
+ * Sem `unit`: cadastra (POST). Com `unit`: edita (PUT) e mostra o botão Excluir.
+ */
+import { FLOORS, SIDES, STATUSES } from '../../data/admin/inventory';
+
+interface Props {
+  unit?: any;
+  categories: string[];
+  defaultFloor?: string;
+}
+
+const { unit, categories, defaultFloor = '' } = Astro.props;
+const isEdit = !!unit;
+const v = (n: unknown) => (n === null || n === undefined || n === '' ? '' : Number(n).toFixed(3));
+const floor = unit?.floor ?? defaultFloor;
+const backUrl = floor ? `/admin/inventory/?floor=${floor}` : '/admin/inventory/';
+---
+
+<div class="admin-card">
+  <div class="admin-card-body" style="padding: 1.5rem;">
+    <form class="admin-form" id="unitForm" novalidate>
+      <h3 class="inv-form-title">Identificação</h3>
+      <div class="admin-form-grid-3">
+        <div class="admin-form-group">
+          <label for="boxNumber">Número do box <span class="required">*</span></label>
+          <input type="text" id="boxNumber" maxlength="20" required value={unit?.box_number ?? ''} placeholder="Ex: 134" />
+        </div>
+        <div class="admin-form-group">
+          <label for="floor">Pavimento <span class="required">*</span></label>
+          <select id="floor" required>
+            <option value="" disabled selected={!floor}>Selecione</option>
+            {FLOORS.map((f) => <option value={f.value} selected={floor === f.value}>{f.label}</option>)}
+          </select>
+        </div>
+        <div class="admin-form-group">
+          <label for="side">Lado <span class="required">*</span></label>
+          <select id="side" required>
+            <option value="" disabled selected={!unit?.side}>Selecione</option>
+            {SIDES.map((s) => <option value={s} selected={unit?.side === s}>{s}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <h3 class="inv-form-title">Medidas (em metros)</h3>
+      <div class="admin-form-grid-3">
+        <div class="admin-form-group">
+          <label for="width">Largura <span class="required">*</span></label>
+          <input type="number" id="width" step="0.001" min="0.001" inputmode="decimal" required value={v(unit?.width)} placeholder="1.013" />
+        </div>
+        <div class="admin-form-group">
+          <label for="height">Altura <span class="required">*</span></label>
+          <input type="number" id="height" step="0.001" min="0.001" inputmode="decimal" required value={v(unit?.height)} placeholder="1.397" />
+        </div>
+        <div class="admin-form-group">
+          <label for="depth">Profundidade <span class="required">*</span></label>
+          <input type="number" id="depth" step="0.001" min="0.001" inputmode="decimal" required value={v(unit?.depth)} placeholder="2.071" />
+        </div>
+      </div>
+      <p class="inv-calc" aria-live="polite">
+        Volume: <strong id="calcVolume">—</strong> · Área: <strong id="calcArea">—</strong>
+        <span class="admin-form-hint">(calculados automaticamente)</span>
+      </p>
+
+      <h3 class="inv-form-title">Situação</h3>
+      <div class="admin-form-grid">
+        <div class="admin-form-group">
+          <label for="status">Status <span class="required">*</span></label>
+          <select id="status" required>
+            {STATUSES.map((s) => <option value={s.value} selected={(unit?.status ?? 'disponivel') === s.value}>{s.label}</option>)}
+          </select>
+        </div>
+        <div class="admin-form-group">
+          <label for="category">Categoria</label>
+          <input type="text" id="category" maxlength="20" list="categoryList" value={unit?.category ?? ''} placeholder="Ex: Mini, Box M+" />
+          <datalist id="categoryList">
+            {categories.map((c) => <option value={c} />)}
+          </datalist>
+        </div>
+      </div>
+
+      <h3 class="inv-form-title">Dados do locatário</h3>
+      <div class="admin-form-grid">
+        <div class="admin-form-group">
+          <label for="tenantName">Nome</label>
+          <input type="text" id="tenantName" maxlength="255" value={unit?.tenant_name ?? ''} placeholder="Nome do locatário" />
+        </div>
+        <div class="admin-form-group">
+          <label for="tenantPhone">Telefone</label>
+          <input type="tel" id="tenantPhone" maxlength="50" value={unit?.tenant_phone ?? ''} placeholder="(48) 99999-9999" />
+        </div>
+      </div>
+      <div class="admin-form-grid">
+        <div class="admin-form-group">
+          <label for="tenantEmail">E-mail</label>
+          <input type="email" id="tenantEmail" maxlength="255" value={unit?.tenant_email ?? ''} placeholder="email@exemplo.com" />
+        </div>
+      </div>
+      <div class="admin-form-group">
+        <label for="tenantNotes">Observações</label>
+        <textarea id="tenantNotes" rows="3" placeholder="Anotações sobre o locatário ou o box...">{unit?.tenant_notes ?? ''}</textarea>
+      </div>
+
+      <div class="admin-form-actions">
+        <button type="submit" class="admin-btn admin-btn-primary" id="submitBtn">
+          {isEdit ? 'Salvar Alterações' : 'Cadastrar Box'}
+        </button>
+        <a href={backUrl} class="admin-btn admin-btn-secondary">Cancelar</a>
+        {isEdit && (
+          <button type="button" class="admin-btn admin-btn-danger" id="deleteBtn" style="margin-left: auto;">
+            Excluir box
+          </button>
+        )}
+      </div>
+    </form>
+  </div>
+</div>
+
+{isEdit && (
+  <div class="admin-modal-overlay" id="deleteModal">
+    <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="admin-modal-header">
+        <h3 id="deleteModalTitle">Excluir box</h3>
+        <button type="button" class="admin-modal-close" id="deleteModalClose" aria-label="Fechar">×</button>
+      </div>
+      <div class="admin-modal-body">
+        <p>Tem certeza que deseja excluir o <strong>box {unit.box_number}</strong> ({unit.floor_label}, lado {unit.side})? Os dados do locatário também serão apagados. Esta ação não pode ser desfeita.</p>
+      </div>
+      <div class="admin-modal-footer">
+        <button type="button" class="admin-btn admin-btn-secondary" id="deleteModalCancel">Cancelar</button>
+        <button type="button" class="admin-btn admin-btn-danger" id="deleteModalConfirm">Excluir</button>
+      </div>
+    </div>
+  </div>
+)}
+
+<style>
+  .inv-form-title {
+    margin: 1.5rem 0 1rem;
+    font-size: 1rem;
+    color: #374151;
+  }
+  .inv-form-title:first-child { margin-top: 0; }
+  .inv-calc {
+    margin: -0.25rem 0 0.5rem;
+    font-size: 0.875rem;
+    color: #374151;
+  }
+  :global(.admin-body.dark) .inv-form-title,
+  :global(.admin-body.dark) .inv-calc { color: #e5e7eb; }
+</style>
+
+<script is:inline define:vars={{ unitId: unit?.id ?? null, backUrl }}>
+  const $ = (id) => document.getElementById(id);
+  const num = (id) => parseFloat(String($(id)?.value || '').replace(',', '.'));
+  const fmt = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+
+  function updateCalc() {
+    const w = num('width'), h = num('height'), d = num('depth');
+    $('calcVolume').textContent = w > 0 && h > 0 && d > 0 ? fmt(w * h * d) + ' m³' : '—';
+    $('calcArea').textContent = w > 0 && d > 0 ? fmt(w * d) + ' m²' : '—';
+  }
+  ['width', 'height', 'depth'].forEach((id) => $(id)?.addEventListener('input', updateCalc));
+  updateCalc();
+
+  const form = $('unitForm');
+  const submitBtn = $('submitBtn');
+  const submitLabel = submitBtn.textContent.trim();
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const required = ['boxNumber', 'floor', 'side', 'width', 'height', 'depth'];
+    const missing = required.find((id) => !String($(id)?.value || '').trim());
+    if (missing) {
+      $(missing).focus();
+      window.showToast?.('Preencha os campos obrigatórios.', 'error');
+      return;
+    }
+
+    const data = {
+      box_number: $('boxNumber').value.trim(),
+      floor: $('floor').value,
+      side: $('side').value,
+      width: num('width'),
+      height: num('height'),
+      depth: num('depth'),
+      status: $('status').value,
+      category: $('category').value.trim(),
+      tenant_name: $('tenantName').value.trim(),
+      tenant_phone: $('tenantPhone').value.trim(),
+      tenant_email: $('tenantEmail').value.trim(),
+      tenant_notes: $('tenantNotes').value.trim(),
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Salvando...';
+
+    try {
+      const res = await fetch(unitId ? '/api/admin/inventory/' + unitId : '/api/admin/inventory', {
+        method: unitId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      if (res.ok) {
+        window.showToast?.(unitId ? 'Box atualizado com sucesso!' : 'Box cadastrado com sucesso!');
+        setTimeout(() => { window.location.href = '/admin/inventory/?floor=' + data.floor; }, 800);
+        return;
+      }
+      const err = await res.json().catch(() => ({}));
+      window.showToast?.(err.error || 'Erro ao salvar.', 'error');
+    } catch {
+      window.showToast?.('Erro de conexão.', 'error');
+    }
+    submitBtn.disabled = false;
+    submitBtn.textContent = submitLabel;
+  });
+
+  // Exclusão (só na edição)
+  const modal = $('deleteModal');
+  if (modal) {
+    const open = () => { modal.classList.add('open'); $('deleteModalCancel')?.focus(); };
+    const close = () => modal.classList.remove('open');
+    $('deleteBtn')?.addEventListener('click', open);
+    $('deleteModalClose')?.addEventListener('click', close);
+    $('deleteModalCancel')?.addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+    $('deleteModalConfirm')?.addEventListener('click', async () => {
+      const btn = $('deleteModalConfirm');
+      btn.disabled = true;
+      btn.textContent = 'Excluindo...';
+      try {
+        const res = await fetch('/api/admin/inventory/' + unitId, { method: 'DELETE' });
+        if (res.ok) {
+          window.showToast?.('Box excluído.');
+          setTimeout(() => { window.location.href = backUrl; }, 600);
+          return;
+        }
+        const err = await res.json().catch(() => ({}));
+        window.showToast?.(err.error || 'Erro ao excluir.', 'error');
+      } catch {
+        window.showToast?.('Erro de conexão.', 'error');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Excluir';
+      close();
+    });
+  }
+</script>
